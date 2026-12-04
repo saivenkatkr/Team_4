@@ -170,7 +170,7 @@ static/                 site.css and one JS file per screen (Chart.js from CDN)
 | Member | GitHub | Module owned |
 |---|---|---|
 | Arpit Singh | arpitKSi | Insights Dashboard, app skeleton (app factory, schema, config, `db.py`), `stats.py`, integration |
-| Kapil Mahale | _add username_ | Comment Explorer, CSV importer, text normalisation, shared filters |
+| Kapil Mahale | Kapilmahale | Comment Explorer, CSV importer, text normalisation, shared filters |
 | Rishabh | _add username_ | Upload & Analyse, classifier (batching, cache, validation), change-request import support |
 | Meghana | talelma-meghana | Themes screen and theme drill-down |
 | Sai Venkat | saivenkatkr | Executive Summary, shared LLM client (`llm.py`), slides |
