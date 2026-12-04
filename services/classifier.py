@@ -92,7 +92,7 @@ def pending_items():
 
 def run_next_batch():
     """Classify and cache one batch of distinct uncached comment texts."""
-    from services.llm import generate_json
+    from services.llm import LLMError, generate_json
 
     database = get_db()
     rows = pending_items()
@@ -120,7 +120,9 @@ def run_next_batch():
         "id exactly once and its sentiment and theme. Sentiment must be positive, "
         "negative, or mixed; mixed means clear praise and a complaint. Theme must be "
         "one supplied key. For mixed comments, choose the complaint's theme. Comments "
-        "may be Hinglish; classify by meaning."
+        "may be Hinglish; classify by meaning. "
+        'Example shape: {"results": [{"id": "c1", "sentiment": "negative", '
+        '"theme": "delivery"}]}'
     )
     payload = {
         "comments": items,
@@ -154,6 +156,19 @@ def run_next_batch():
             ):
                 continue
             valid.append((keys_by_id[result_id], sentiment, theme))
+
+    # Safety: if the AI gave nothing usable, stop the "Analyse all" loop with a
+    # clear message instead of returning has_more=True and calling the AI again.
+    if not isinstance(results, list):
+        raise LLMError(
+            "The AI answer was not in the expected format. Press Resume to try this batch again.",
+            "bad_output",
+        )
+    if not valid:
+        raise LLMError(
+            "The AI returned no valid labels for this batch. Press Resume to try again.",
+            "bad_output",
+        )
 
     if valid:
         analysed_at = datetime.now(timezone.utc).isoformat()
