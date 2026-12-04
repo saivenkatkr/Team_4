@@ -1,1 +1,55 @@
-/* Analysis progress */
+const analyseButton = document.getElementById("analyse-button");
+const resumeButton = document.getElementById("resume-button");
+const progressBar = document.getElementById("analysis-progress");
+const log = document.getElementById("analysis-log");
+
+let requestRunning = false;
+
+function setRunning(running) {
+  requestRunning = running;
+  analyseButton.disabled = running;
+  resumeButton.disabled = running;
+}
+
+async function runAnalysis() {
+  if (requestRunning) return;
+  setRunning(true);
+  resumeButton.hidden = true;
+
+  try {
+    while (true) {
+      const response = await fetch("/api/analyze", {
+        method: "POST",
+        headers: {"Accept": "application/json"},
+      });
+      const result = await response.json();
+
+      if (!response.ok) {
+        log.textContent = result.error || "Analysis could not run.";
+        resumeButton.hidden = false;
+        break;
+      }
+
+      const validRows = result.total_rows - result.blank_rows;
+      progressBar.max = validRows;
+      progressBar.value = result.analysed_rows;
+      log.textContent =
+        `${result.processed_unique} unique comment(s) processed; ` +
+        `${result.analysed_rows} analysed of ${validRows} valid rows.`;
+
+      if (result.message) {
+        log.textContent = result.message;
+      }
+
+      if (!result.has_more) break;
+    }
+  } catch (_error) {
+    log.textContent = "Analysis could not run. Please try again.";
+    resumeButton.hidden = false;
+  } finally {
+    setRunning(false);
+  }
+}
+
+analyseButton.addEventListener("click", runAnalysis);
+resumeButton.addEventListener("click", runAnalysis);
