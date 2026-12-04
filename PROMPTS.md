@@ -63,11 +63,54 @@ and commit ID.
 
 **Evidence.** Starter commit `e024e90` was pushed to `arpit/dashboard-integration`. The local commit and its GitHub upstream matched, and the tracked paths excluded the local `.env`, CSV, and runtime database.
 
+### Prompt 4 — Integrate the CSV importer and implement the dashboard charts
+```text
+Review Kapil's dataowner branch against the P4 contract. Confirm which services
+are ready and preserve his commit history when merging them onto our branch.
+Use the supplied CSV to test first import, repeated import, blank handling,
+normalisation, invalid rows, and retention of existing analysis cache entries.
+
+Build the five dashboard views from a single filtered analysed-row dataset.
+Join cached results by comment key and current analysis version. Group by
+sentiment, rating, month, city, and channel, and keep all five chart totals
+consistent with the analysed count. Refresh the cards and all five charts when
+the same filter request completes, and preserve the selection after refresh.
+Keep the dashboard-local filter fallback limited to the period before the Data
+owner finishes the shared filters and Comment Explorer.
+
+Verify the dashboard with the supplied CSV and isolated classification fixtures.
+Test a city filter, combined filters, no matching rows, and cache versioning.
+Check the browser flow and provide readable counts when chart graphics are
+unavailable. Publish the tested changes on arpit/dashboard-integration.
+```
+
+**Evidence.** Kapil's importer gave 200 rows, 5 blanks, 195 nonblank rows, and 32 distinct texts. Reimporting kept 200 records and preserved a cached fixture. With fixture analysis in an isolated database, all five chart totals matched the analysed count and a stale cache version contributed zero extra rows. Edge drew all five charts, changed them when Mumbai reduced the total to 35 source rows, and restored that filter on refresh. Blocking the Chart.js download produced five readable data tables.
+
+### Prompt 5 — Verify main and switch the dashboard to shared filters
+```text
+Fetch Team_4 and prepare a merge of the dashboard contribution into the latest
+main in a separate worktree. Verify the candidate with the supplied CSV and
+isolated classification fixtures before pushing. Check all five dashboard
+charts, the Mumbai filter, and refresh. Publish the verified merge, then pull
+main again and confirm the published commit.
+
+Review Kapil's completed shared filters and Comment Explorer. Preserve his
+commits during integration. Use the same filter parser, SQL conditions, and
+form in the dashboard. Remove the dashboard's temporary filter implementation
+and keep the charts and totals on the same filtered data. Verify all five
+routes plus an Explorer mismatch search and matching dashboard count. Keep
+credentials, local data, and test fixtures outside Git.
+```
+
+**Evidence.** The first verified merge reached `main` at `fa5763c`, and a fresh pull confirmed it. After integrating Kapil's shared filters, all five routes returned HTTP 200. The FB088 fixture appeared in Comment Explorer's mismatch search and produced exactly one negative mismatch in the dashboard under the same filters. Edge redrew all five charts for Mumbai and preserved the filter after refresh.
+
 ### AI review and correction
 
 The first AI-generated handoff proposed `neutral` as a sentiment label and a separate mismatch screen. I checked that proposal against the approved P4 plan and corrected the shared constants, SQLite constraint, and route map. The app uses `positive`, `negative`, and `mixed`, and Comment Explorer owns the mismatch display.
 
 I verified the correction by inserting `mixed` into a test database and checking that SQLite rejected `neutral` with a constraint error. I also verified that all five approved page routes load. The Explorer owner will verify the mismatch display once their screen is integrated.
+
+The first dashboard browser test timed out before reaching `/api/stats`. I explicitly associated each dashboard filter label with its control and reran the interaction. Edge selected the City control by name, received HTTP 200 for Mumbai, and updated all five views.
 
 ## Sai Venkat — Member 5, Executive Summary and shared LLM client
 

@@ -1,1 +1,85 @@
-{# TODO owner: Member 2. Implement the shared filter form. #}
+{# Shared reusable GET filter form #}
+{% set f = filters | default({}) %}
+{% set action_url = filter_action | default(request.path) %}
+{% set rating_options = ratings | default([5, 4, 3, 2, 1]) %}
+{% set sentiment_options = sentiments | default(['positive', 'negative', 'mixed']) %}
+
+<form method="get" action="{{ action_url }}" class="filters-form">
+  <div class="filters-grid">
+    <label class="filter-field">
+      <span>City</span>
+      <select name="city">
+        <option value="">All cities</option>
+        {% for city in cities | default([]) %}
+        <option value="{{ city }}" {% if f.get('city') == city %}selected{% endif %}>{{ city }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label class="filter-field">
+      <span>Channel</span>
+      <select name="channel">
+        <option value="">All channels</option>
+        {% for channel in channels | default([]) %}
+        <option value="{{ channel }}" {% if f.get('channel') == channel %}selected{% endif %}>{{ channel }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label class="filter-field">
+      <span>Rating</span>
+      <select name="rating">
+        <option value="">All ratings</option>
+        {% for r in rating_options %}
+        <option value="{{ r }}" {% if f.get('rating') | string == r | string %}selected{% endif %}>{{ r }} ★</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label class="filter-field">
+      <span>Sentiment</span>
+      <select name="sentiment">
+        <option value="">All sentiments</option>
+        {% for s in sentiment_options %}
+        <option value="{{ s }}" {% if f.get('sentiment') == s %}selected{% endif %}>{{ s | capitalize }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label class="filter-field">
+      <span>Theme</span>
+      <select name="theme">
+        <option value="">All themes</option>
+        {% for key, label in (themes | default({})).items() %}
+        <option value="{{ key }}" {% if f.get('theme') == key %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label class="filter-field">
+      <span>Month</span>
+      <select name="month">
+        <option value="">All months</option>
+        {% for m in months | default([]) %}
+        <option value="{{ m }}" {% if f.get('month') == m %}selected{% endif %}>{{ m }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label class="filter-field filter-search">
+      <span>Search (ID or comment)</span>
+      <input type="search" name="q" value="{{ f.get('q', '') }}" placeholder="e.g. FB088 or soggy">
+    </label>
+
+    <label class="filter-check">
+      <input type="checkbox" name="mismatch" value="1" {% if f.get('mismatch') == '1' %}checked{% endif %}>
+      <span>Mismatches only (5★ &amp; negative)</span>
+    </label>
+  </div>
+
+  <div class="filters-actions">
+    <button type="submit" class="btn btn-primary">Apply Filters</button>
+    <a href="{{ action_url }}" class="btn btn-secondary">Reset Filters</a>
+  </div>
+</form>
+
