@@ -44,3 +44,14 @@ th, td { padding: .6rem; text-align: left; border-bottom: 1px solid #d4dfd8; }
 .dashboard-canvas { position: relative; height: 16rem; }
 .dashboard-chart-grid details { margin-top: .6rem; }
 .dashboard-chart-grid table { font-size: .9rem; }
+
+/* Shared filter form (templates/_filters.html) – same look on every page that includes it */
+.filters-form { background: #fff; border: 1px solid #d4dfd8; border-radius: .65rem; padding: 1rem 1.1rem; margin-bottom: 1rem; }
+.filters-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .75rem; align-items: end; }
+.filter-field { display: flex; flex-direction: column; gap: .3rem; font-size: .85rem; font-weight: 600; color: #4b6259; }
+.filter-field select, .filter-field input { height: 2.25rem; padding: 0 .6rem; border: 1px solid #d4dfd8; border-radius: .4rem; font: inherit; font-weight: 400; color: #192d26; background: #fff; }
+.filter-check { display: flex; align-items: center; gap: .45rem; font-size: .88rem; font-weight: 600; padding-bottom: .45rem; cursor: pointer; }
+.filters-actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-top: .85rem; }
+.filters-actions .btn { display: inline-block; padding: .45rem .9rem; border-radius: .4rem; border: 1px solid #155a43; font: inherit; cursor: pointer; text-decoration: none; }
+.filters-actions .btn-primary { background: #155a43; color: #fff; }
+.filters-actions .btn-secondary { background: #fff; color: #155a43; }

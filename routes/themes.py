@@ -21,6 +21,20 @@ def _where_conditions(where_sql):
     return fragment or "1 = 1"
 
 
+def _filter_options():
+    """Dropdown values for the shared filter form (_filters.html)."""
+    db = get_db()
+    return {
+        "cities": [r[0] for r in db.execute("SELECT DISTINCT city FROM feedback ORDER BY city")],
+        "channels": [r[0] for r in db.execute("SELECT DISTINCT channel FROM feedback ORDER BY channel")],
+        "months": [r[0] for r in db.execute(
+            "SELECT DISTINCT substr(date, 1, 7) AS month FROM feedback ORDER BY month")],
+        "ratings": [5, 4, 3, 2, 1],
+        "sentiments": config.SENTIMENTS,
+        "themes": config.THEMES,      # the form expects the {key: label} dict here
+    }
+
+
 @bp.get("/themes")
 def index():
     """Render the filtered theme summary and verify its total."""
@@ -47,6 +61,7 @@ def index():
         analysed_total=analysed_total,
         theme_total=theme_total,
         totals_match=theme_total == analysed_total,
+        **_filter_options(),
     )
 
 
