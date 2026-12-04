@@ -146,3 +146,98 @@ Cache by sha256(facts + prompt version) so unchanged data makes 0 AI calls. Add 
 1. **Invented numbers.** An LLM can write a figure that sounds right but isn't in our data, which breaks the rule "every number matches the dashboard". I added `validate_report()`. It collects every number in the AI text and rejects any that is not in the facts. Test: a headline "Complaints rose 37.5% this quarter" was rejected with "it used numbers that are not in the facts: 37.5". The page also prints all figures from the facts, not from the AI text.
 2. **Fragile template code.** The AI's first `summary.html` built the Upload link with a check on `url_for.__globals__`, which is fragile and hard to explain. I replaced it with a plain `/upload` link and re-ran the page test.
 3. **Rejected suggestion.** I would reject any suggestion to call the AI on every page load or to drop the summary cache. That means extra rate-limit risk, different wording on every refresh, and numbers that are no longer tied to a saved snapshot.
+
+
+
+
+## Talelma Meghana – Themes Owner[member -4]
+
+**Project:** QuickBite – Voice of Customer Analysis  
+**Module:** Themes Dashboard and Theme Details  
+**Branch:** `meghana/themes`
+
+This document records the main AI prompts used during the development, implementation, and testing of the Themes module.
+
+---
+
+### Prompt 1: Implement the Themes Analytics Service
+
+I am Member 4 – Themes Owner in the QuickBite Voice of Customer project.
+
+Implement `services/themes.py` according to the team architecture and shared contracts.
+
+Requirements:
+- Implement `theme_counts(f=None)` to calculate the total, positive, negative, and mixed comment counts for every predefined theme.
+- Implement `theme_comments(theme, f=None)` to retrieve comments belonging to a selected theme.
+- Use the shared database schema and the analysed-comments filtering logic.
+- Import and use the shared filtering functionality from `services/filters.py`.
+- Include all predefined themes, even when their count is zero.
+- Ensure that total = positive + negative + mixed for every theme.
+- Sort themes by total comment count in descending order.
+- Use parameterized SQL queries and handle invalid theme or sentiment values safely.
+- Do not modify files owned by other team members.
+
+Follow the existing project structure and coding conventions.
+
+### Prompt 2: Implement the Themes Flask Routes
+
+Implement `routes/themes.py` for the QuickBite Themes module.
+
+Requirements:
+- Create the `/themes` route for the main Themes dashboard.
+- Create the `/themes/<theme>` route for individual theme details.
+- Use the shared `parse_filters()` and `build_where()` functions from `services/filters.py`.
+- Pass the selected filters to the Themes service functions.
+- Validate theme names using the predefined themes in `config.py`.
+- Return a 404 response for invalid theme names.
+- Pass the required data to the corresponding Jinja templates.
+- Ensure the routes work with the existing Flask application factory.
+- Do not duplicate filtering logic or modify other team members' files.
+
+### Prompt 3: Build the Themes Dashboard and Detail Pages
+
+Develop the frontend for the Themes module using the existing Flask, Jinja, HTML, CSS, and JavaScript structure.
+
+Files:
+- `templates/themes.html`
+- `templates/theme_detail.html`
+- `static/js/themes.js`
+
+Requirements:
+- Create a Themes dashboard showing all predefined themes.
+- Display total, positive, negative, and mixed comment counts.
+- Include a horizontal bar chart using Chart.js.
+- Display theme names, counts, and links to individual theme detail pages.
+- Reuse the shared filter form and existing application layout.
+- Create a theme detail page displaying comments associated with the selected theme.
+- Show relevant comment information, sentiment badges, and mismatch indicators.
+- Provide navigation back to the Themes dashboard and a link to the Comment Explorer with the selected theme filter.
+- Ensure the pages are responsive and consistent with the existing application UI.
+- Handle empty data gracefully.
+
+### Prompt 4: Test, Debug, and Verify the Themes Module
+
+Review and test the complete Themes module in the QuickBite Voice of Customer application.
+
+Check the following:
+1. The `/themes` dashboard loads successfully.
+2. All predefined themes appear, including themes with zero comments.
+3. Theme counts match the analysed comments in the database.
+4. For each theme, total = positive + negative + mixed.
+5. The horizontal bar chart displays the correct values.
+6. Clicking a theme opens its corresponding detail page.
+7. Invalid theme names return a 404 response.
+8. Shared filters work correctly for city, channel, rating, sentiment, theme, and month.
+9. The mismatch filter follows the agreed project rule: rating greater than or equal to the configured minimum rating and negative sentiment.
+10. Theme detail pages display the correct comments and sentiment badges.
+11. The application runs successfully using the Flask application factory.
+
+Identify errors, explain their causes, and suggest minimal fixes without changing files owned by other team members.
+
+---
+
+## AI-Assisted Development Note
+
+AI assistance was used for implementation guidance, code generation, debugging, and testing of the Themes module. The generated suggestions were reviewed and adapted to the existing project architecture and shared team contracts.
+
+**Member responsibility:** Themes Dashboard (`/themes`), Theme Detail (`/themes/<theme>`), and the associated Themes service, routes, templates, and JavaScript.
