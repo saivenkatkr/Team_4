@@ -29,9 +29,12 @@ th, td { padding: .6rem; text-align: left; border-bottom: 1px solid #d4dfd8; }
 .badge { display: inline-block; padding: .1rem .5rem; border-radius: .5rem; background: #e3efe8; }
 .mismatch { background: #fff0d4; }
 :focus-visible { outline: .18rem solid #338d72; outline-offset: .12rem; }
-.dashboard-filter-form { display: flex; flex-wrap: wrap; align-items: end; gap: .7rem; }
-.dashboard-filter-field { display: grid; gap: .2rem; font-size: .92rem; }
-.dashboard-filter-form select, .dashboard-filter-form button {
+#dashboard-filters .filters-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .7rem; align-items: end; }
+#dashboard-filters .filter-field { display: grid; gap: .2rem; font-size: .92rem; }
+#dashboard-filters .filter-check { display: flex; gap: .35rem; align-items: center; font-size: .92rem; }
+#dashboard-filters .filters-actions { display: flex; gap: .8rem; align-items: center; margin-top: .6rem; }
+#dashboard-filters select, #dashboard-filters input[type="search"], #dashboard-filters button {
+  min-width: 0;
   padding: .42rem .55rem;
   font: inherit;
 }
