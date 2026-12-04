@@ -3,27 +3,7 @@
 {% block content %}
 <h1>Insights Dashboard</h1>
 <div id="dashboard-filters">
-  {% set shared_form %}{% include "_filters.html" %}{% endset %}
-  {% if shared_form|trim %}
-  {{ shared_form }}
-  {% else %}
-  <form method="get" action="/" class="dashboard-filter-form">
-    {% for name, label in [('city', 'City'), ('channel', 'Channel'), ('rating', 'Rating'),
-                           ('sentiment', 'Sentiment'), ('theme', 'Theme'), ('month', 'Month')] %}
-    <div class="dashboard-filter-field">
-      <label for="dashboard-filter-{{ name }}">{{ label }}</label>
-      <select id="dashboard-filter-{{ name }}" name="{{ name }}">
-        <option value="">All</option>
-        {% for value, title in filter_options[name] %}
-        <option value="{{ value }}"{% if filters.get(name)|string == value %} selected{% endif %}>{{ title }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    {% endfor %}
-    <button type="submit">Apply</button>
-    <a href="/">Reset</a>
-  </form>
-  {% endif %}
+  {% include "_filters.html" %}
 </div>
 <dl class="cards">
   {% for key, label in [('total', 'Feedback rows'), ('blank', 'Blank comments'), ('valid', 'Valid comments'),
@@ -33,7 +13,7 @@
 </dl>
 <p id="dashboard-status" role="status"></p>
 <p id="dashboard-empty" class="empty-state"{% if dashboard_data.n %} hidden{% endif %}>
-  {% if filters %}No analysed feedback matches these filters.
+  {% if has_filters %}No analysed feedback matches these filters.
   {% else %}Run analysis on the <a href="/upload">Upload page</a> first.{% endif %}
 </p>
 <div id="dashboard-charts" class="dashboard-chart-grid"{% if not dashboard_data.n %} hidden{% endif %}>

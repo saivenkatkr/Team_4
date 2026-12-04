@@ -86,6 +86,24 @@ unavailable. Publish the tested changes on arpit/dashboard-integration.
 
 **Evidence.** Kapil's importer gave 200 rows, 5 blanks, 195 nonblank rows, and 32 distinct texts. Reimporting kept 200 records and preserved a cached fixture. With fixture analysis in an isolated database, all five chart totals matched the analysed count and a stale cache version contributed zero extra rows. Edge drew all five charts, changed them when Mumbai reduced the total to 35 source rows, and restored that filter on refresh. Blocking the Chart.js download produced five readable data tables.
 
+### Prompt 5 — Verify main and switch the dashboard to shared filters
+```text
+Fetch Team_4 and prepare a merge of the dashboard contribution into the latest
+main in a separate worktree. Verify the candidate with the supplied CSV and
+isolated classification fixtures before pushing. Check all five dashboard
+charts, the Mumbai filter, and refresh. Publish the verified merge, then pull
+main again and confirm the published commit.
+
+Review Kapil's completed shared filters and Comment Explorer. Preserve his
+commits during integration. Use the same filter parser, SQL conditions, and
+form in the dashboard. Remove the dashboard's temporary filter implementation
+and keep the charts and totals on the same filtered data. Verify all five
+routes plus an Explorer mismatch search and matching dashboard count. Keep
+credentials, local data, and test fixtures outside Git.
+```
+
+**Evidence.** The first verified merge reached `main` at `fa5763c`, and a fresh pull confirmed it. After integrating Kapil's shared filters, all five routes returned HTTP 200. The FB088 fixture appeared in Comment Explorer's mismatch search and produced exactly one negative mismatch in the dashboard under the same filters. Edge redrew all five charts for Mumbai and preserved the filter after refresh.
+
 ### AI review and correction
 
 The first AI-generated handoff proposed `neutral` as a sentiment label and a separate mismatch screen. I checked that proposal against the approved P4 plan and corrected the shared constants, SQLite constraint, and route map. The app uses `positive`, `negative`, and `mixed`, and Comment Explorer owns the mismatch display.
