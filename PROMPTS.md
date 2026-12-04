@@ -146,3 +146,65 @@ Cache by sha256(facts + prompt version) so unchanged data makes 0 AI calls. Add 
 1. **Invented numbers.** An LLM can write a figure that sounds right but isn't in our data, which breaks the rule "every number matches the dashboard". I added `validate_report()`. It collects every number in the AI text and rejects any that is not in the facts. Test: a headline "Complaints rose 37.5% this quarter" was rejected with "it used numbers that are not in the facts: 37.5". The page also prints all figures from the facts, not from the AI text.
 2. **Fragile template code.** The AI's first `summary.html` built the Upload link with a check on `url_for.__globals__`, which is fragile and hard to explain. I replaced it with a plain `/upload` link and re-ran the page test.
 3. **Rejected suggestion.** I would reject any suggestion to call the AI on every page load or to drop the summary cache. That means extra rate-limit risk, different wording on every refresh, and numbers that are no longer tied to a saved snapshot.
+
+## Kapil — Member 2, Data Owner (CSV importer, shared filters, and Comment Explorer)
+
+### Prompt 1 — Inspect the repo and plan Member 2's deliverables before coding
+```text
+I am Member 2 – Data Owner in the QuickBite Voice of Customer hackathon project.
+Inspect the entire existing project structure, config.py, db.py, schema.sql, and
+app.py without modifying any files yet. Identify dependencies between my files
+(text_utils.py, importer.py, filters.py, explorer.py, explorer.html, _filters.html)
+and other members' modules, and give me a step-by-step plan first.
+```
+
+**Evidence.** Audited all placeholder files on `main`, created branch `kapil/dataowner`, and locked the exact contract (`normalize`, `comment_key`, `import_csv`, `parse_filters`, `build_where`, `FROM_ANALYSED`, `MISMATCH_SQL`, and `explorer.bp`) before writing any code.
+
+### Prompt 2 — Text normalisation and comment hashing (`services/text_utils.py`)
+```text
+Implement normalize(text) using " ".join(text.split()) and comment_key(text) using
+lowercase + UTF-8 + hashlib.sha256 hex digest, returning None for empty or
+whitespace-only comments. Do not modify any other files. Test identical comments
+with different casing/whitespace, empty strings, and None.
+```
+
+**Evidence.** Verified that `'  Delivery   took\tover\nan hour!  '`, `'delivery took over an hour!'`, and `'DELIVERY   TOOK OVER AN HOUR!'` all normalize to `'Delivery took over an hour!'` and produce the exact same 64-char SHA-256 key (`b16767c27f5cd2da777549c2bd158db74ba8098420d672474d9bef7f478e4b3b`), while `''`, `'   \t\n  '`, and `None` return `None`.
+
+### Prompt 3 — CSV importer with validation and idempotent upsert (`services/importer.py`)
+```text
+Propose a plan first, then implement import_csv(file_obj) -> dict. Support both
+text and byte streams with UTF-8 BOM, require exact columns
+(feedback_id, date, city, channel, rating, comment), validate YYYY-MM-DD dates and
+1–5 ratings into an errors list instead of crashing, keep blank comments with
+comment_key=None, and upsert into feedback by feedback_id without touching
+analysis_cache.
+```
+
+**Evidence.** Tested directly against the official `customer_feedback.csv` using `schema.sql`: first import returned `{'total': 200, 'blank': 5, 'valid': 195, 'unique_texts': 32, 'inserted': 200, 'updated': 0, 'errors': []}`; second import returned `{'total': 200, 'blank': 5, 'valid': 195, 'unique_texts': 32, 'inserted': 0, 'updated': 200, 'errors': []}` with 200 total rows, 5 blank rows, and 32 unique keys in SQLite.
+
+### Prompt 4 — Shared filtering and SQL contract (`services/filters.py`)
+```text
+Implement parse_filters(args) and build_where(f) using parameterised SQL only.
+Whitelist sentiment against config.SENTIMENTS and theme against config.THEMES,
+validate rating (1–5) and month (YYYY-MM), support partial search on feedback_id
+and comment, and export FROM_ANALYSED and MISMATCH_SQL using config constants
+instead of hardcoding values.
+```
+
+**Evidence.** Ran 11 SQLite filter tests covering single filters, multi-filter combinations (`city + sentiment`, `city + theme + rating`), `q` search (`FB088`, `soggy`), `mismatch=1`, `month`, and invalid/SQL-injection inputs (safely ignored with `where_sql == ''`).
+
+### Prompt 5 — Comment Explorer backend and frontend (`routes/explorer.py`, `templates/_filters.html`, `templates/explorer.html`)
+```text
+Propose a plan first, then build GET /comments using LEFT JOIN between feedback
+and analysis_cache so analysed, pending, and blank comments all display. Paginate
+50 per page, preserve active filters, label blanks "(empty – not analysed)", and
+highlight 5-star negative mismatches. Build a reusable _filters.html partial and a
+responsive explorer.html using Jinja autoescaping.
+```
+
+**Evidence.** Verified `routes/explorer.py` against an in-memory 60-row SQLite dataset (`FB088` mismatch flagged, pending row shown with `sentiment=None`, blank row formatted as `"(empty – not analysed)"`, pagination clamped safely for invalid `page` values, and `base_query` preserving active filters) and confirmed neither template uses `| safe`.
+
+### AI review and correction
+1. **Missing summary card counts in initial explorer route.** When moving to `explorer.html`, I noticed the 4 summary cards (`total`, `analysed`, `negative`, `mismatches`) needed filtered aggregate counts that `routes/explorer.py` was not yet returning. I updated `routes/explorer.py` to compute all four counts in the same `LEFT JOIN` query before rendering `explorer.html`.
+2. **`LEFT JOIN` vs `INNER JOIN` for Explorer.** `FROM_ANALYSED` uses an `INNER JOIN` for Dashboard and Themes, which would hide unanalysed and blank comments on `/comments`. I derived `_LEFT_JOIN_FEEDBACK` from `FROM_ANALYSED` in `routes/explorer.py` so all 200 feedback rows remain inspectable while sharing the exact same join condition and `analysis_version`.
+3. **Stream ownership & BOM handling in `importer.py`.** Reviewed `_open_text_stream()` to ensure binary uploads wrapped with `io.TextIOWrapper(..., encoding="utf-8-sig")` call `wrapper.detach()` in `finally` so Flask's underlying stream is not closed prematurely, and verified the real `customer_feedback.csv` end-to-end.
