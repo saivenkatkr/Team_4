@@ -1,6 +1,100 @@
 {% extends "base.html" %}
-{% block title %}Themes · QuickBite{% endblock %}
 {% block content %}
-<h1>Themes</h1>
-<p class="empty-state">Theme counts and drill-down are being connected.</p>
+<style>
+  .themes-page { max-width: 1180px; margin: 0 auto; padding: 2rem 1rem; color: #172033; }
+  .themes-page h1, .theme-detail-page h1 { margin: 0; font-size: clamp(1.8rem, 4vw, 2.5rem); }
+  .themes-intro { color: #596579; margin: .55rem 0 1.5rem; }
+  .themes-card { background: #fff; border: 1px solid #e3e8ef; border-radius: 14px; padding: 1.25rem; box-shadow: 0 5px 20px #1720330b; }
+  .themes-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; margin: 1.25rem 0; }
+  .themes-summary strong { display: block; font-size: 1.8rem; margin-top: .35rem; }
+  .themes-summary span, .themes-muted { color: #596579; }
+  .themes-chart { min-height: 280px; }
+  .themes-chart canvas { max-height: 420px; }
+  .themes-table-wrap { overflow-x: auto; margin-top: 1rem; }
+  .themes-table { width: 100%; border-collapse: collapse; min-width: 620px; }
+  .themes-table th, .themes-table td { padding: .8rem .7rem; text-align: left; border-bottom: 1px solid #e8ecf2; }
+  .themes-table th { color: #596579; font-size: .85rem; }
+  .themes-table a { color: #145ac7; font-weight: 600; }
+  .themes-check { margin: 1rem 0 0; font-weight: 600; }
+  .themes-check--ok { color: #157347; }
+  .themes-check--warning { color: #b42318; }
+  .themes-empty { padding: 1rem; color: #596579; }
+  @media (max-width: 600px) {
+    .themes-page { padding: 1.25rem .75rem; }
+    .themes-card { padding: 1rem; }
+  }
+</style>
+
+<main class="themes-page">
+  <header>
+    <h1>Customer Feedback Themes</h1>
+    <p class="themes-intro">Explore how analysed customer feedback is distributed across QuickBite's themes and sentiments.</p>
+  </header>
+
+  <section class="themes-card" aria-label="Feedback filters">
+    {% include "_filters.html" %}
+  </section>
+
+  <section class="themes-summary" aria-label="Theme totals">
+    <div class="themes-card">
+      <span>Total analysed comments</span>
+      <strong>{{ analysed_total }}</strong>
+    </div>
+    <div class="themes-card">
+      <span>Comments assigned to themes</span>
+      <strong>{{ theme_total }}</strong>
+    </div>
+  </section>
+
+  <section class="themes-card" aria-labelledby="theme-chart-heading">
+    <h2 id="theme-chart-heading">Comments by theme</h2>
+    <div class="themes-chart">
+      <canvas id="theme-chart" role="img" aria-label="Horizontal bar chart showing analysed comments by theme"></canvas>
+      <p id="theme-chart-empty" class="themes-empty" hidden>No analysed comments match these filters yet.</p>
+      <p id="theme-chart-error" class="themes-check--warning" role="alert" hidden></p>
+    </div>
+  </section>
+
+  <section class="themes-card" aria-labelledby="theme-breakdown-heading" style="margin-top: 1rem;">
+    <h2 id="theme-breakdown-heading">Theme-wise breakdown</h2>
+    <div class="themes-table-wrap">
+      <table class="themes-table">
+        <thead>
+          <tr>
+            <th scope="col">Theme</th>
+            <th scope="col">Total</th>
+            <th scope="col">Positive</th>
+            <th scope="col">Negative</th>
+            <th scope="col">Mixed</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in theme_rows %}
+          <tr>
+            <td><a href="{{ url_for('themes.detail', theme=item.theme) }}">{{ item.label }}</a></td>
+            <td>{{ item.total }}</td>
+            <td>{{ item.positive }}</td>
+            <td>{{ item.negative }}</td>
+            <td>{{ item.mixed }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="themes-muted">No configured themes are available.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if totals_match %}
+    <p class="themes-check themes-check--ok" role="status">
+      Theme total = {{ theme_total }} = analysed comments ✓
+    </p>
+    {% else %}
+    <p class="themes-check themes-check--warning" role="alert">
+      Theme total ({{ theme_total }}) does not match analysed comments ({{ analysed_total }}).
+    </p>
+    {% endif %}
+  </section>
+</main>
+
+<script id="theme-chart-data" type="application/json">{{ theme_rows|tojson }}</script>
+<script src="{{ url_for('static', filename='js/themes.js') }}" defer></script>
 {% endblock %}
