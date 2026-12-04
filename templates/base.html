@@ -2,9 +2,31 @@
 <html lang="en">
   <head>
     <meta charset="utf-8">
-    <title>QuickBite Voice of Customer</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}QuickBite Voice of Customer{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" defer></script>
+    {% block head %}{% endblock %}
   </head>
   <body>
-    {% block content %}{% endblock %}
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="/">QuickBite</a>
+        <nav aria-label="Main">
+          {% for href, label in [('/upload', 'Upload & Analyse'), ('/', 'Insights Dashboard'),
+                                 ('/themes', 'Themes'), ('/comments', 'Comment Explorer'),
+                                 ('/summary', 'Executive Summary')] %}
+          <a href="{{ href }}"{% if request.path == href %} aria-current="page"{% endif %}>{{ label }}</a>
+          {% endfor %}
+        </nav>
+      </div>
+    </header>
+    <main class="page">
+      {% for category, message in get_flashed_messages(with_categories=true) %}
+      <p class="flash {{ category }}" role="status">{{ message }}</p>
+      {% endfor %}
+      {% block content %}{% endblock %}
+    </main>
+    {% block scripts %}{% endblock %}
   </body>
 </html>

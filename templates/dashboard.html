@@ -1,2 +1,14 @@
 {% extends "base.html" %}
-{% block content %}Insights Dashboard{% endblock %}
+{% block title %}Insights Dashboard · QuickBite{% endblock %}
+{% block content %}
+<h1>Insights Dashboard</h1>
+<dl class="cards">
+  {% for key, label in [('total', 'Feedback rows'), ('blank', 'Blank comments'), ('valid', 'Valid comments'),
+                         ('analysed', 'Analysed'), ('pending', 'Pending'), ('mismatches', 'Rating mismatches')] %}
+  <div class="card"><dt>{{ label }}</dt><dd>{{ counts[key] }}</dd></div>
+  {% endfor %}
+</dl>
+{% if counts.analysed == 0 %}
+<p class="empty-state">Run analysis on the <a href="/upload">Upload page</a> first.</p>
+{% endif %}
+{% endblock %}
