@@ -11,6 +11,35 @@ from services.text_utils import comment_key
 
 REQUIRED_COLUMNS = ("feedback_id", "date", "city", "channel", "rating", "comment")
 
+# Change request: app-store review export with different column names.
+REVIEW_COLUMNS = ("review_id", "posted_on", "store", "app_version", "score_out_of_10", "review_text")
+STORE_TO_CHANNEL = {"ios": "App Store", "android": "Play Store"}
+UNKNOWN_CITY = "Unknown"
+
+
+def _score_to_rating(score_raw: str) -> str:
+    """Convert a 1-10 score to our 1-5 star scale: 1-2 -> 1, 3-4 -> 2, ... 9-10 -> 5."""
+    try:
+        score = int(score_raw)
+    except ValueError:
+        return score_raw  # let _validate_row report the bad value
+    if not 1 <= score <= 10:
+        return str(score)  # out of range -> _validate_row rejects it
+    return str((score + 1) // 2)
+
+
+def _from_review_export(row: dict[str, str | None]) -> dict[str, str | None]:
+    """Map one review-export row onto our standard feedback columns."""
+    store = (row.get("store") or "").strip()
+    return {
+        "feedback_id": row.get("review_id"),
+        "date": (row.get("posted_on") or "").strip()[:10],   # "2026-11-13 19:00" -> "2026-11-13"
+        "city": UNKNOWN_CITY,                                  # this export has no city
+        "channel": STORE_TO_CHANNEL.get(store.lower(), store),
+        "rating": _score_to_rating((row.get("score_out_of_10") or "").strip()),
+        "comment": row.get("review_text"),
+    }
+
 _UPSERT_SQL = """
 INSERT INTO feedback (feedback_id, date, city, channel, rating, comment, comment_key)
 VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -98,12 +127,20 @@ def import_csv(file_obj) -> dict:
             for i, name in enumerate(reader.fieldnames)
         ]
 
-        missing_cols = [col for col in REQUIRED_COLUMNS if col not in reader.fieldnames]
-        if missing_cols:
-            raise ValueError(f"Missing required CSV columns: {', '.join(missing_cols)}")
+        # Detect which of the two supported layouts this file uses.
+        if all(col in reader.fieldnames for col in REQUIRED_COLUMNS):
+            to_standard = lambda row: row
+        elif all(col in reader.fieldnames for col in REVIEW_COLUMNS):
+            to_standard = _from_review_export
+        else:
+            missing_cols = [col for col in REQUIRED_COLUMNS if col not in reader.fieldnames]
+            raise ValueError(
+                f"Missing required CSV columns: {', '.join(missing_cols)}. "
+                f"(App-review exports need: {', '.join(REVIEW_COLUMNS)})"
+            )
 
         for row_num, row in enumerate(reader, start=2):
-            record, err = _validate_row(row, row_num)
+            record, err = _validate_row(to_standard(row), row_num)
             if err:
                 errors.append(err)
                 continue
@@ -140,4 +177,3 @@ def import_csv(file_obj) -> dict:
         "updated": updated,
         "errors": errors,
     }
-
