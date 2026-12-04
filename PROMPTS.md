@@ -208,3 +208,95 @@ responsive explorer.html using Jinja autoescaping.
 1. **Missing summary card counts in initial explorer route.** When moving to `explorer.html`, I noticed the 4 summary cards (`total`, `analysed`, `negative`, `mismatches`) needed filtered aggregate counts that `routes/explorer.py` was not yet returning. I updated `routes/explorer.py` to compute all four counts in the same `LEFT JOIN` query before rendering `explorer.html`.
 2. **`LEFT JOIN` vs `INNER JOIN` for Explorer.** `FROM_ANALYSED` uses an `INNER JOIN` for Dashboard and Themes, which would hide unanalysed and blank comments on `/comments`. I derived `_LEFT_JOIN_FEEDBACK` from `FROM_ANALYSED` in `routes/explorer.py` so all 200 feedback rows remain inspectable while sharing the exact same join condition and `analysis_version`.
 3. **Stream ownership & BOM handling in `importer.py`.** Reviewed `_open_text_stream()` to ensure binary uploads wrapped with `io.TextIOWrapper(..., encoding="utf-8-sig")` call `wrapper.detach()` in `finally` so Flask's underlying stream is not closed prematurely, and verified the real `customer_feedback.csv` end-to-end.
+
+## Talelma Meghana — Member 4, Themes (dashboard and theme details)
+
+**Module:** Themes Dashboard (`/themes`) and Theme Detail (`/themes/<theme>`) · **Files:** `services/themes.py`, `routes/themes.py`, `templates/themes.html`, `templates/theme_detail.html`, `static/js/themes.js` · **Branch:** `meghana/themes`
+
+### Prompt 1 — Implement the Themes analytics service
+```text
+I am Member 4 – Themes Owner in the QuickBite Voice of Customer project.
+
+Implement `services/themes.py` according to the team architecture and shared contracts.
+
+Requirements:
+- Implement `theme_counts(f=None)` to calculate the total, positive, negative, and mixed comment counts for every predefined theme.
+- Implement `theme_comments(theme, f=None)` to retrieve comments belonging to a selected theme.
+- Use the shared database schema and the analysed-comments filtering logic.
+- Import and use the shared filtering functionality from `services/filters.py`.
+- Include all predefined themes, even when their count is zero.
+- Ensure that total = positive + negative + mixed for every theme.
+- Sort themes by total comment count in descending order.
+- Use parameterized SQL queries and handle invalid theme or sentiment values safely.
+- Do not modify files owned by other team members.
+
+Follow the existing project structure and coding conventions.
+```
+
+### Prompt 2 — Implement the Themes Flask routes
+```text
+Implement `routes/themes.py` for the QuickBite Themes module.
+
+Requirements:
+- Create the `/themes` route for the main Themes dashboard.
+- Create the `/themes/<theme>` route for individual theme details.
+- Use the shared `parse_filters()` and `build_where()` functions from `services/filters.py`.
+- Pass the selected filters to the Themes service functions.
+- Validate theme names using the predefined themes in `config.py`.
+- Return a 404 response for invalid theme names.
+- Pass the required data to the corresponding Jinja templates.
+- Ensure the routes work with the existing Flask application factory.
+- Do not duplicate filtering logic or modify other team members' files.
+```
+
+### Prompt 3 — Build the Themes dashboard and detail pages
+```text
+Develop the frontend for the Themes module using the existing Flask, Jinja, HTML, CSS, and JavaScript structure.
+
+Files:
+- `templates/themes.html`
+- `templates/theme_detail.html`
+- `static/js/themes.js`
+
+Requirements:
+- Create a Themes dashboard showing all predefined themes.
+- Display total, positive, negative, and mixed comment counts.
+- Include a horizontal bar chart using Chart.js.
+- Display theme names, counts, and links to individual theme detail pages.
+- Reuse the shared filter form and existing application layout.
+- Create a theme detail page displaying comments associated with the selected theme.
+- Show relevant comment information, sentiment badges, and mismatch indicators.
+- Provide navigation back to the Themes dashboard and a link to the Comment Explorer with the selected theme filter.
+- Ensure the pages are responsive and consistent with the existing application UI.
+- Handle empty data gracefully.
+```
+
+### Prompt 4 — Test, debug, and verify the Themes module
+```text
+Review and test the complete Themes module in the QuickBite Voice of Customer application.
+
+Check the following:
+1. The `/themes` dashboard loads successfully.
+2. All predefined themes appear, including themes with zero comments.
+3. Theme counts match the analysed comments in the database.
+4. For each theme, total = positive + negative + mixed.
+5. The horizontal bar chart displays the correct values.
+6. Clicking a theme opens its corresponding detail page.
+7. Invalid theme names return a 404 response.
+8. Shared filters work correctly for city, channel, rating, sentiment, theme, and month.
+9. The mismatch filter follows the agreed project rule: rating greater than or equal to the configured minimum rating and negative sentiment.
+10. Theme detail pages display the correct comments and sentiment badges.
+11. The application runs successfully using the Flask application factory.
+
+Identify errors, explain their causes, and suggest minimal fixes without changing files owned by other team members.
+```
+
+### AI review and correction
+AI assistance was used for implementation guidance, code generation, debugging and testing of the Themes module. The suggestions were reviewed and adapted to the existing project architecture and shared team contracts.
+
+Issues found when the module was integrated with `main` (fixed during integration, commits `a4cb1c4` and `48ff854`):
+1. **Missing `FROM` keyword.** The generated queries used `{FROM_ANALYSED}` directly, but the shared constant does not include the word `FROM`, which caused `OperationalError: near "feedback": syntax error`. Fixed to `FROM {FROM_ANALYSED}` in `services/themes.py` (2 places) and `routes/themes.py`.
+2. **Template variable clash.** The route passed the theme list as `themes`, but the shared `_filters.html` uses `themes` for the `{key: label}` dictionary, which caused `'list object' has no attribute 'items'`. Renamed to `theme_rows`.
+3. **Empty filter dropdowns.** The route did not pass `cities`, `channels`, `months` and `themes` to the shared filter form. The route now loads them from the database.
+
+**Verified:** `/themes` shows "Theme total = 195 = analysed comments ✓"; Mumbai + 2026-10 gives 14, which matches a direct SQL count; `/themes/delivery` lists its comments; an unknown theme returns 404.
