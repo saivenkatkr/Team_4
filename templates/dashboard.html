@@ -1,2 +1,34 @@
 {% extends "base.html" %}
-{% block content %}Insights Dashboard{% endblock %}
+{% block title %}Insights Dashboard · QuickBite{% endblock %}
+{% block content %}
+<h1>Insights Dashboard</h1>
+<div id="dashboard-filters">
+  {% include "_filters.html" %}
+</div>
+<dl class="cards">
+  {% for key, label in [('total', 'Feedback rows'), ('blank', 'Blank comments'), ('valid', 'Valid comments'),
+                         ('analysed', 'Analysed'), ('pending', 'Pending'), ('mismatches', 'Rating mismatches')] %}
+  <div class="card"><dt>{{ label }}</dt><dd data-count="{{ key }}">{{ dashboard_data.counts[key] }}</dd></div>
+  {% endfor %}
+</dl>
+<p id="dashboard-status" role="status"></p>
+<p id="dashboard-empty" class="empty-state"{% if dashboard_data.n %} hidden{% endif %}>
+  {% if has_filters %}No analysed feedback matches these filters.
+  {% else %}Run analysis on the <a href="/upload">Upload page</a> first.{% endif %}
+</p>
+<div id="dashboard-charts" class="dashboard-chart-grid"{% if not dashboard_data.n %} hidden{% endif %}>
+  {% for key, title in [('sentiment', 'Sentiment split'), ('rating', 'Rating distribution'),
+                        ('monthly', 'Monthly sentiment'), ('city', 'Sentiment by city'),
+                        ('channel', 'Sentiment by channel')] %}
+  <section class="card" data-chart="{{ key }}">
+    <h2>{{ title }}</h2>
+    <div class="dashboard-canvas"><canvas role="img" aria-label="{{ title }}"></canvas></div>
+    <details><summary>View data</summary><table></table></details>
+  </section>
+  {% endfor %}
+</div>
+<script type="application/json" id="dashboard-initial">{{ dashboard_data|tojson }}</script>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
+{% endblock %}

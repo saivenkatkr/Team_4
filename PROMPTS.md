@@ -1,1 +1,113 @@
 # Team Prompts
+
+## Arpit — Member 1, Insights Dashboard and integration
+
+### Prompt 1 — Translate the P4 requirements into five module assignments
+```text
+Read the P4 brief and inspect customer_feedback.csv with a CSV parser. Verify
+the column names, number of rows and IDs, number of blank comments, and number
+of distinct nonblank texts under the approved normalisation rule. Identify a
+Hinglish example and a five-star complaint we can use in the demo.
+
+Assign one person to each required screen. For every assignment, give the
+route, owned files, inputs, outputs, shared dependencies, and one acceptance
+test. Mark any missing requirements as assumptions and reconcile them with the
+approved team plan before coding.
+
+Budget classification calls by distinct uncached text in batches of up to eight.
+Keep counts by feedback row for the Dashboard, Themes, and Executive Summary.
+State the order in which the five modules should be integrated and identify who
+owns each interface that another teammate imports.
+```
+
+**Evidence.** The CSV contains 200 distinct feedback IDs, 5 blank comments, 195 nonblank rows, and 32 distinct nonblank texts. One successful sweep can process the 32 texts in four batches of eight, with cached results joined back to the 195 source rows. FB088 is a five-star Hinglish complaint and serves as a test case after live classification.
+
+### Prompt 2 — Build and verify the Flask starter
+```text
+Use the approved P4 team plan as the build contract. Identify Member 1's screen,
+shared files and dependent services, then implement the starter on our branch.
+
+Add the Flask app factory, SQLite schema and per-request database connection,
+shared constants, and navigation for /, /upload, /themes, /comments, and
+/summary. Use contract-shaped placeholders for teammate services and routes.
+Make each placeholder's owner and readiness clear. Keep credentials, the raw
+CSV, and the runtime database outside the commit.
+
+For the overview queries, count original feedback rows. Join cached results by
+comment_key and the active analysis_version. Count blanks separately, exclude
+them from pending analysis, and count a mismatch only when a five-star record
+has negative sentiment for the active version. Keep filtered chart queries as
+the next integration step after the Data owner's shared filters are available.
+
+Verify that all five pages return HTTP 200, schema initialization is safe to run
+twice, and the supplied data gives 200 total, 5 blank, and 195 valid rows in an
+isolated test database. Check one known mismatch using a labelled test fixture.
+Report the tests run, their results, and the pending integration work.
+```
+
+**Evidence.** Flask’s test client verified all five page routes. An isolated SQLite database seeded from the CSV verified the overview totals. Reopening that database retained the fixture result and its mismatch count. The importer, live classification, filtered charts, and summary generation are separate integration work.
+
+### Prompt 3 — Publish a reviewed commit on the contribution branch
+```text
+Fetch the team repo and check for existing branches and local changes before
+editing. Base arpit/dashboard-integration on the current team starter. Use my
+repo-local GitHub author identity and preserve the team's existing files.
+
+Before committing, review the changed paths, stage the intended files, run
+git diff --cached --check, and confirm the staged list is free of credentials,
+CSV inputs, virtual environments, and SQLite databases. Commit with a message
+that describes the deliverable. Push arpit/dashboard-integration and verify
+that HEAD and its upstream resolve to the same commit. Return the branch link
+and commit ID.
+```
+
+**Evidence.** Starter commit `e024e90` was pushed to `arpit/dashboard-integration`. The local commit and its GitHub upstream matched, and the tracked paths excluded the local `.env`, CSV, and runtime database.
+
+### Prompt 4 — Integrate the CSV importer and implement the dashboard charts
+```text
+Review Kapil's dataowner branch against the P4 contract. Confirm which services
+are ready and preserve his commit history when merging them onto our branch.
+Use the supplied CSV to test first import, repeated import, blank handling,
+normalisation, invalid rows, and retention of existing analysis cache entries.
+
+Build the five dashboard views from a single filtered analysed-row dataset.
+Join cached results by comment key and current analysis version. Group by
+sentiment, rating, month, city, and channel, and keep all five chart totals
+consistent with the analysed count. Refresh the cards and all five charts when
+the same filter request completes, and preserve the selection after refresh.
+Keep the dashboard-local filter fallback limited to the period before the Data
+owner finishes the shared filters and Comment Explorer.
+
+Verify the dashboard with the supplied CSV and isolated classification fixtures.
+Test a city filter, combined filters, no matching rows, and cache versioning.
+Check the browser flow and provide readable counts when chart graphics are
+unavailable. Publish the tested changes on arpit/dashboard-integration.
+```
+
+**Evidence.** Kapil's importer gave 200 rows, 5 blanks, 195 nonblank rows, and 32 distinct texts. Reimporting kept 200 records and preserved a cached fixture. With fixture analysis in an isolated database, all five chart totals matched the analysed count and a stale cache version contributed zero extra rows. Edge drew all five charts, changed them when Mumbai reduced the total to 35 source rows, and restored that filter on refresh. Blocking the Chart.js download produced five readable data tables.
+
+### Prompt 5 — Verify main and switch the dashboard to shared filters
+```text
+Fetch Team_4 and prepare a merge of the dashboard contribution into the latest
+main in a separate worktree. Verify the candidate with the supplied CSV and
+isolated classification fixtures before pushing. Check all five dashboard
+charts, the Mumbai filter, and refresh. Publish the verified merge, then pull
+main again and confirm the published commit.
+
+Review Kapil's completed shared filters and Comment Explorer. Preserve his
+commits during integration. Use the same filter parser, SQL conditions, and
+form in the dashboard. Remove the dashboard's temporary filter implementation
+and keep the charts and totals on the same filtered data. Verify all five
+routes plus an Explorer mismatch search and matching dashboard count. Keep
+credentials, local data, and test fixtures outside Git.
+```
+
+**Evidence.** The first verified merge reached `main` at `fa5763c`, and a fresh pull confirmed it. After integrating Kapil's shared filters, all five routes returned HTTP 200. The FB088 fixture appeared in Comment Explorer's mismatch search and produced exactly one negative mismatch in the dashboard under the same filters. Edge redrew all five charts for Mumbai and preserved the filter after refresh.
+
+### AI review and correction
+
+The first AI-generated handoff proposed `neutral` as a sentiment label and a separate mismatch screen. I checked that proposal against the approved P4 plan and corrected the shared constants, SQLite constraint, and route map. The app uses `positive`, `negative`, and `mixed`, and Comment Explorer owns the mismatch display.
+
+I verified the correction by inserting `mixed` into a test database and checking that SQLite rejected `neutral` with a constraint error. I also verified that all five approved page routes load. The Explorer owner will verify the mismatch display once their screen is integrated.
+
+The first dashboard browser test timed out before reaching `/api/stats`. I explicitly associated each dashboard filter label with its control and reran the interaction. Edge selected the City control by name, received HTTP 200 for Mumbai, and updated all five views.
