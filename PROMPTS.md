@@ -63,8 +63,33 @@ and commit ID.
 
 **Evidence.** Starter commit `e024e90` was pushed to `arpit/dashboard-integration`. The local commit and its GitHub upstream matched, and the tracked paths excluded the local `.env`, CSV, and runtime database.
 
+### Prompt 4 — Integrate the CSV importer and implement the dashboard charts
+```text
+Review Kapil's dataowner branch against the P4 contract. Confirm which services
+are ready and preserve his commit history when merging them onto our branch.
+Use the supplied CSV to test first import, repeated import, blank handling,
+normalisation, invalid rows, and retention of existing analysis cache entries.
+
+Build the five dashboard views from a single filtered analysed-row dataset.
+Join cached results by comment key and current analysis version. Group by
+sentiment, rating, month, city, and channel, and keep all five chart totals
+consistent with the analysed count. Refresh the cards and all five charts when
+the same filter request completes, and preserve the selection after refresh.
+Keep the dashboard-local filter fallback limited to the period before the Data
+owner finishes the shared filters and Comment Explorer.
+
+Verify the dashboard with the supplied CSV and isolated classification fixtures.
+Test a city filter, combined filters, no matching rows, and cache versioning.
+Check the browser flow and provide readable counts when chart graphics are
+unavailable. Publish the tested changes on arpit/dashboard-integration.
+```
+
+**Evidence.** Kapil's importer gave 200 rows, 5 blanks, 195 nonblank rows, and 32 distinct texts. Reimporting kept 200 records and preserved a cached fixture. With fixture analysis in an isolated database, all five chart totals matched the analysed count and a stale cache version contributed zero extra rows. Edge drew all five charts, changed them when Mumbai reduced the total to 35 source rows, and restored that filter on refresh. Blocking the Chart.js download produced five readable data tables.
+
 ### AI review and correction
 
 The first AI-generated handoff proposed `neutral` as a sentiment label and a separate mismatch screen. I checked that proposal against the approved P4 plan and corrected the shared constants, SQLite constraint, and route map. The app uses `positive`, `negative`, and `mixed`, and Comment Explorer owns the mismatch display.
 
 I verified the correction by inserting `mixed` into a test database and checking that SQLite rejected `neutral` with a constraint error. I also verified that all five approved page routes load. The Explorer owner will verify the mismatch display once their screen is integrated.
+
+The first dashboard browser test timed out before reaching `/api/stats`. I explicitly associated each dashboard filter label with its control and reran the interaction. Edge selected the City control by name, received HTTP 200 for Mumbai, and updated all five views.
