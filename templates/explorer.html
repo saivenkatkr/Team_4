@@ -1,2 +1,416 @@
 {% extends "base.html" %}
-{% block content %}Comment Explorer{% endblock %}
+
+{% block content %}
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --pos-bg: #dcfce7;
+    --pos-fg: #166534;
+    --neg-bg: #fee2e2;
+    --neg-fg: #991b1b;
+    --mix-bg: #ffedd5;
+    --mix-fg: #9a3412;
+    --pend-bg: #f1f5f9;
+    --pend-fg: #475569;
+    --mismatch-bg: #fff1f2;
+    --mismatch-border: #fda4af;
+  }
+
+  .explorer-page {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 1.5rem 1rem 3rem;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: var(--text);
+  }
+
+  .explorer-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .explorer-header h1 {
+    margin: 0;
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .explorer-subtitle {
+    margin: 0.25rem 0 0;
+    color: var(--muted);
+    font-size: 0.92rem;
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 0.875rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.125rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  }
+
+  .card-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .card-value {
+    margin-top: 0.35rem;
+    font-size: 1.65rem;
+    font-weight: 700;
+  }
+
+  .card-value.danger {
+    color: var(--neg-fg);
+  }
+
+  .filters-form {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.125rem;
+    margin-bottom: 1rem;
+  }
+
+  .filters-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 0.75rem;
+    align-items: end;
+  }
+
+  .filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .filter-field select,
+  .filter-field input {
+    height: 36px;
+    padding: 0 0.6rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.9rem;
+    color: var(--text);
+    background: #fff;
+  }
+
+  .filter-check {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--text);
+    padding-bottom: 0.45rem;
+    cursor: pointer;
+  }
+
+  .filters-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 0.85rem;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.48rem 0.9rem;
+    border-radius: 6px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    border: 1px solid transparent;
+  }
+
+  .btn-primary {
+    background: var(--primary);
+    color: #fff;
+  }
+
+  .btn-primary:hover {
+    background: var(--primary-hover);
+  }
+
+  .btn-secondary {
+    background: #fff;
+    color: var(--text);
+    border-color: var(--border);
+  }
+
+  .btn-warning {
+    background: var(--neg-bg);
+    color: var(--neg-fg);
+    border-color: var(--mismatch-border);
+  }
+
+  .results-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0.75rem 0;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow-x: auto;
+  }
+
+  table.feedback-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 900px;
+    font-size: 0.9rem;
+  }
+
+  .feedback-table th,
+  .feedback-table td {
+    padding: 0.72rem 0.85rem;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .feedback-table th {
+    background: var(--bg);
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .feedback-table tbody tr:hover {
+    background: #f8fafc;
+  }
+
+  .feedback-table tbody tr.mismatch {
+    background: var(--mismatch-bg);
+  }
+
+  .feedback-table tbody tr.mismatch td:first-child {
+    border-left: 4px solid var(--neg-fg);
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .badge-positive { background: var(--pos-bg); color: var(--pos-fg); }
+  .badge-negative { background: var(--neg-bg); color: var(--neg-fg); }
+  .badge-mixed    { background: var(--mix-bg); color: var(--mix-fg); }
+  .badge-pending  { background: var(--pend-bg); color: var(--pend-fg); }
+  .badge-mismatch {
+    background: var(--neg-bg);
+    color: var(--neg-fg);
+    border: 1px solid var(--mismatch-border);
+    margin-top: 0.3rem;
+  }
+
+  .comment-text {
+    max-width: 380px;
+    line-height: 1.4;
+    word-break: break-word;
+  }
+
+  .comment-empty {
+    color: var(--muted);
+    font-style: italic;
+  }
+
+  .pagination {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 1.25rem;
+  }
+
+  .page-link {
+    padding: 0.4rem 0.72rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--text);
+    text-decoration: none;
+    font-size: 0.86rem;
+    font-weight: 600;
+  }
+
+  .page-link.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+
+  .page-link.disabled {
+    color: var(--muted);
+    opacity: 0.55;
+    pointer-events: none;
+  }
+</style>
+
+<section class="explorer-page">
+  <div class="explorer-header">
+    <div>
+      <h1>Customer Feedback Explorer</h1>
+      <p class="explorer-subtitle">Browse, filter, and inspect raw customer comments, AI classifications, and rating mismatches.</p>
+    </div>
+    {% if filters.get('mismatch') == '1' %}
+      <a href="{{ url_for('explorer.comments') }}" class="btn btn-secondary">Show all comments</a>
+    {% else %}
+      <a href="{{ url_for('explorer.comments', mismatch='1') }}" class="btn btn-warning">⚠ Show mismatches only</a>
+    {% endif %}
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <div class="card-label">Total comments</div>
+      <div class="card-value">{{ summary.total }}</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Analysed comments</div>
+      <div class="card-value">{{ summary.analysed }}</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Negative comments</div>
+      <div class="card-value danger">{{ summary.negative }}</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Mismatches</div>
+      <div class="card-value danger">{{ summary.mismatches }}</div>
+    </div>
+  </div>
+
+  {% include "_filters.html" %}
+
+  <div class="results-bar">
+    <span>Showing <strong>{{ shown_count }}</strong> of <strong>{{ total_count }}</strong> comments</span>
+    <span>Page {{ page }} of {{ total_pages }}</span>
+  </div>
+
+  <div class="table-wrap">
+    <table class="feedback-table">
+      <thead>
+        <tr>
+          <th>Feedback ID</th>
+          <th>Date</th>
+          <th>City</th>
+          <th>Channel</th>
+          <th>Rating</th>
+          <th>Comment</th>
+          <th>Sentiment</th>
+          <th>Theme</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in comments %}
+        <tr class="{% if c.is_mismatch %}mismatch{% endif %}">
+          <td>
+            <strong>{{ c.feedback_id }}</strong>
+            {% if c.is_mismatch %}
+              <div><span class="badge badge-mismatch">⚠ Rating vs Sentiment</span></div>
+            {% endif %}
+          </td>
+          <td>{{ c.date }}</td>
+          <td>{{ c.city }}</td>
+          <td>{{ c.channel }}</td>
+          <td>{{ c.rating }} ★</td>
+          <td class="comment-text">
+            {% if c.is_blank %}
+              <span class="comment-empty">{{ c.display_comment }}</span>
+            {% else %}
+              {{ c.display_comment }}
+            {% endif %}
+          </td>
+          <td>
+            {% if c.sentiment == 'positive' %}
+              <span class="badge badge-positive">Positive</span>
+            {% elif c.sentiment == 'negative' %}
+              <span class="badge badge-negative">Negative</span>
+            {% elif c.sentiment == 'mixed' %}
+              <span class="badge badge-mixed">Mixed</span>
+            {% else %}
+              <span class="badge badge-pending">Pending</span>
+            {% endif %}
+          </td>
+          <td>{{ c.theme_label or '—' }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="8" style="text-align: center; padding: 2rem; color: var(--muted);">
+            No feedback comments match the selected filters.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if total_pages > 1 %}
+  <nav class="pagination" aria-label="Comments pagination">
+    {% if page > 1 %}
+      <a class="page-link" href="{{ url_for('explorer.comments', page=page - 1, **base_query) }}">Previous</a>
+    {% else %}
+      <span class="page-link disabled">Previous</span>
+    {% endif %}
+
+    {% for p in range(1, total_pages + 1) %}
+      {% if p == 1 or p == total_pages or (p >= page - 2 and p <= page + 2) %}
+        <a class="page-link {% if p == page %}active{% endif %}" href="{{ url_for('explorer.comments', page=p, **base_query) }}">{{ p }}</a>
+      {% elif p == page - 3 or p == page + 3 %}
+        <span class="page-link disabled">…</span>
+      {% endif %}
+    {% endfor %}
+
+    {% if page < total_pages %}
+      <a class="page-link" href="{{ url_for('explorer.comments', page=page + 1, **base_query) }}">Next</a>
+    {% else %}
+      <span class="page-link disabled">Next</span>
+    {% endif %}
+  </nav>
+  {% endif %}
+</section>
+{% endblock %}
+

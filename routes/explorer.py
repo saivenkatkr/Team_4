@@ -76,10 +76,26 @@ def comments():
 
     try:
         conn = db.get_db()
-        count_sql = f"SELECT COUNT(*) FROM {_LEFT_JOIN_FEEDBACK} {where_sql}"
-        total_count = conn.execute(
-            count_sql, [config.ANALYSIS_VERSION, *where_params]
-        ).fetchone()[0]
+        count_sql = f"""
+            SELECT
+                COUNT(*) AS total_count,
+                SUM(CASE WHEN a.comment_key IS NOT NULL THEN 1 ELSE 0 END) AS analysed_count,
+                SUM(CASE WHEN a.sentiment = 'negative' THEN 1 ELSE 0 END) AS negative_count,
+                SUM(CASE WHEN {MISMATCH_SQL} THEN 1 ELSE 0 END) AS mismatch_count
+            FROM {_LEFT_JOIN_FEEDBACK}
+            {where_sql}
+        """
+        counts_row = conn.execute(
+            count_sql,
+            [config.MISMATCH_MIN_RATING, config.ANALYSIS_VERSION, *where_params],
+        ).fetchone()
+        total_count = counts_row["total_count"] or 0
+        summary = {
+            "total": total_count,
+            "analysed": counts_row["analysed_count"] or 0,
+            "negative": counts_row["negative_count"] or 0,
+            "mismatches": counts_row["mismatch_count"] or 0,
+        }
 
         total_pages = max(1, math.ceil(total_count / PAGE_SIZE))
         page = min(page, total_pages)
@@ -125,6 +141,7 @@ def comments():
         "explorer.html",
         comments=formatted_comments,
         filters=filters,
+        summary=summary,
         total_count=total_count,
         page=page,
         total_pages=total_pages,
