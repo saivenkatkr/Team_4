@@ -1,7 +1,7 @@
-const analyseButton = document.getElementById("analyse-button");
-const resumeButton = document.getElementById("resume-button");
-const progressBar = document.getElementById("analysis-progress");
-const log = document.getElementById("analysis-log");
+const analyseButton = document.querySelector('#analyse-button');
+const resumeButton = document.querySelector('#resume-button');
+const progressBar = document.querySelector('#analysis-progress');
+const log = document.querySelector('#analysis-log');
 
 let requestRunning = false;
 
@@ -18,14 +18,14 @@ async function runAnalysis() {
 
   try {
     while (true) {
-      const response = await fetch("/api/analyze", {
-        method: "POST",
-        headers: {"Accept": "application/json"},
+      const response = await fetch('/api/analyze', {
+        method: 'POST',
+        headers: {Accept: 'application/json'},
       });
       const result = await response.json();
 
       if (!response.ok) {
-        log.textContent = result.error || "Analysis could not run.";
+        log.textContent = result.error || 'Analysis could not run.';
         resumeButton.hidden = false;
         break;
       }
@@ -33,23 +33,23 @@ async function runAnalysis() {
       const validRows = result.total_rows - result.blank_rows;
       progressBar.max = validRows;
       progressBar.value = result.analysed_rows;
-      log.textContent =
+      log.textContent = result.message ||
         `${result.processed_unique} unique comment(s) processed; ` +
         `${result.analysed_rows} analysed of ${validRows} valid rows.`;
 
-      if (result.message) {
-        log.textContent = result.message;
-      }
-
       if (!result.has_more) break;
+      if (result.processed_unique === 0) {
+        resumeButton.hidden = false;
+        break;
+      }
     }
-  } catch (_error) {
-    log.textContent = "Analysis could not run. Please try again.";
+  } catch {
+    log.textContent = 'Analysis could not run. Check your connection and resume.';
     resumeButton.hidden = false;
   } finally {
     setRunning(false);
   }
 }
 
-analyseButton.addEventListener("click", runAnalysis);
-resumeButton.addEventListener("click", runAnalysis);
+analyseButton.addEventListener('click', runAnalysis);
+resumeButton.addEventListener('click', runAnalysis);

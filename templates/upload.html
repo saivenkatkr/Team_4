@@ -1,52 +1,42 @@
 {% extends "base.html" %}
+{% block title %}Upload &amp; Analyse · QuickBite{% endblock %}
 {% block content %}
-<main>
-  <h1>Upload &amp; Analyse</h1>
+<h1>Upload &amp; Analyse</h1>
 
-  {% with messages = get_flashed_messages(with_categories=true) %}
-    {% if messages %}
-      <div class="flash-messages">
-        {% for category, message in messages %}
-          <p class="flash {{ category }}">{{ message }}</p>
-        {% endfor %}
-      </div>
-    {% endif %}
-  {% endwith %}
+<section class="panel" aria-labelledby="upload-heading">
+  <h2 id="upload-heading">Import feedback CSV</h2>
+  <form method="post" action="{{ url_for('upload.upload_csv') }}" enctype="multipart/form-data">
+    <label for="feedback-file">CSV file</label>
+    <input id="feedback-file" name="file" type="file" accept=".csv,text/csv" required>
+    <button type="submit">Upload</button>
+  </form>
 
-  <section>
-    <h2>Import feedback CSV</h2>
-    <form method="post" action="{{ url_for('upload.upload_csv') }}" enctype="multipart/form-data">
-      <label for="file">CSV file</label>
-      <input id="file" name="file" type="file" accept=".csv,text/csv" required>
-      <button type="submit">Upload</button>
-    </form>
+  {% if import_stats %}
+  <dl>
+    <dt>Total rows</dt><dd>{{ import_stats.total }}</dd>
+    <dt>Blank comments</dt><dd>{{ import_stats.blank }}</dd>
+    <dt>Valid comments</dt><dd>{{ import_stats.valid }}</dd>
+    <dt>Unique comment texts</dt><dd>{{ import_stats.unique_texts }}</dd>
+  </dl>
+  {% endif %}
+</section>
 
-    {% if import_stats %}
-      <ul>
-        <li>Total: {{ import_stats.total }}</li>
-        <li>Blank: {{ import_stats.blank }}</li>
-        <li>Valid: {{ import_stats.valid }}</li>
-        <li>Unique texts: {{ import_stats.unique_texts }}</li>
-      </ul>
-    {% endif %}
-  </section>
-
-  <section>
-    <h2>Analysis progress</h2>
-    <p id="analysis-log">
-      {{ analysis_progress.analysed_rows }} analysed of
-      {{ analysis_progress.total_rows - analysis_progress.blank_rows }} valid rows;
-      {{ analysis_progress.pending_unique }} unique comments pending.
-    </p>
-    <progress
-      id="analysis-progress"
-      value="{{ analysis_progress.analysed_rows }}"
-      max="{{ analysis_progress.total_rows - analysis_progress.blank_rows }}"
-    ></progress>
-    <br>
-    <button id="analyse-button" type="button">Analyse all</button>
-    <button id="resume-button" type="button" hidden>Resume</button>
-  </section>
-</main>
+<section class="panel" aria-labelledby="analysis-heading">
+  <h2 id="analysis-heading">Analysis progress</h2>
+  <p id="analysis-log" role="status">
+    {{ analysis_progress.analysed_rows }} analysed of
+    {{ analysis_progress.total_rows - analysis_progress.blank_rows }} valid rows;
+    {{ analysis_progress.pending_unique }} unique comments pending.
+  </p>
+  <progress
+    id="analysis-progress"
+    value="{{ analysis_progress.analysed_rows }}"
+    max="{{ analysis_progress.total_rows - analysis_progress.blank_rows }}"
+  ></progress>
+  <button id="analyse-button" type="button">Analyse all</button>
+  <button id="resume-button" type="button" hidden>Resume</button>
+</section>
+{% endblock %}
+{% block scripts %}
 <script src="{{ url_for('static', filename='js/upload.js') }}" defer></script>
 {% endblock %}
