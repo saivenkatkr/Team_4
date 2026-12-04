@@ -3,11 +3,6 @@
 ## Arpit — Member 1, Insights Dashboard and integration
 
 ### Prompt 1 — Translate the P4 requirements into five module assignments
-
-> now divide it as we are the group of 5 people so i want full build of everything prompts and everything i should send to my team
-
-**Engineering rewrite**
-
 ```text
 Read the P4 brief and inspect customer_feedback.csv with a CSV parser. Verify
 the column names, number of rows and IDs, number of blank comments, and number
@@ -28,11 +23,6 @@ owns each interface that another teammate imports.
 **Evidence.** The CSV contains 200 distinct feedback IDs, 5 blank comments, 195 nonblank rows, and 32 distinct nonblank texts. One successful sweep can process the 32 texts in four batches of eight, with cached results joined back to the 195 source rows. FB088 is a five-star Hinglish complaint and serves as a test case after live classification.
 
 ### Prompt 2 — Build and verify the Flask starter
-
-> now let's move ahead with this plan first and specify our role
-
-**Engineering rewrite**
-
 ```text
 Use the approved P4 team plan as the build contract. Identify Member 1's screen,
 shared files and dependent services, then implement the starter on our branch.
@@ -58,11 +48,6 @@ Report the tests run, their results, and the pending integration work.
 **Evidence.** Flask’s test client verified all five page routes. An isolated SQLite database seeded from the CSV verified the overview totals. Reopening that database retained the fixture result and its mismatch count. The importer, live classification, filtered charts, and summary generation are separate integration work.
 
 ### Prompt 3 — Publish a reviewed commit on the contribution branch
-
-> also create our own branch before pushing yk
-
-**Engineering rewrite**
-
 ```text
 Fetch the team repo and check for existing branches and local changes before
 editing. Base arpit/dashboard-integration on the current team starter. Use my
