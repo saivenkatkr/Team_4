@@ -1,2 +1,7 @@
 {% extends "base.html" %}
-{% block content %}Theme Details{% endblock %}
+{% block title %}{{ theme_label }} · QuickBite{% endblock %}
+{% block content %}
+<h1>{{ theme_label }}</h1>
+<p class="empty-state">Feedback for this theme is being connected.</p>
+<p><a href="/themes">Back to themes</a></p>
+{% endblock %}

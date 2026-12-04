@@ -1,1 +1,31 @@
-/* Shared site styles */
+:root {
+  color-scheme: light;
+  font: 16px/1.5 system-ui, sans-serif;
+  color: #192d26;
+  background: #f3f7f3;
+}
+
+body { margin: 0; }
+a { color: #155a43; }
+.site-header { background: #14382e; color: #fff; }
+.header-inner, .page { max-width: 70rem; margin: auto; padding: 1.25rem; }
+.header-inner, nav { display: flex; align-items: center; gap: .6rem 1rem; flex-wrap: wrap; }
+.site-header a { color: #fff; text-decoration: none; }
+.brand { font-size: 1.3rem; font-weight: 750; margin-right: 1rem; }
+nav a { padding: .35rem .65rem; border-radius: .4rem; }
+nav a:hover, nav a[aria-current="page"] { background: #265446; }
+h1 { margin: .2rem 0 1.2rem; line-height: 1.2; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .8rem; }
+.card, .empty-state, .flash {
+  margin: 0;
+  padding: 1rem;
+  background: #fff;
+  border: 1px solid #d4dfd8;
+  border-radius: .65rem;
+}
+.card dd { margin: .15rem 0 0; font-size: 1.75rem; font-weight: 750; }
+table { width: 100%; border-collapse: collapse; background: #fff; }
+th, td { padding: .6rem; text-align: left; border-bottom: 1px solid #d4dfd8; }
+.badge { display: inline-block; padding: .1rem .5rem; border-radius: .5rem; background: #e3efe8; }
+.mismatch { background: #fff0d4; }
+:focus-visible { outline: .18rem solid #338d72; outline-offset: .12rem; }
