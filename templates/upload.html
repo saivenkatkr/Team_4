@@ -1,6 +1,42 @@
 {% extends "base.html" %}
-{% block title %}Upload & Analyse · QuickBite{% endblock %}
+{% block title %}Upload &amp; Analyse · QuickBite{% endblock %}
 {% block content %}
 <h1>Upload &amp; Analyse</h1>
-<p class="empty-state">CSV upload and live batch analysis are being connected.</p>
+
+<section class="panel" aria-labelledby="upload-heading">
+  <h2 id="upload-heading">Import feedback CSV</h2>
+  <form method="post" action="{{ url_for('upload.upload_csv') }}" enctype="multipart/form-data">
+    <label for="feedback-file">CSV file</label>
+    <input id="feedback-file" name="file" type="file" accept=".csv,text/csv" required>
+    <button type="submit">Upload</button>
+  </form>
+
+  {% if import_stats %}
+  <dl>
+    <dt>Total rows</dt><dd>{{ import_stats.total }}</dd>
+    <dt>Blank comments</dt><dd>{{ import_stats.blank }}</dd>
+    <dt>Valid comments</dt><dd>{{ import_stats.valid }}</dd>
+    <dt>Unique comment texts</dt><dd>{{ import_stats.unique_texts }}</dd>
+  </dl>
+  {% endif %}
+</section>
+
+<section class="panel" aria-labelledby="analysis-heading">
+  <h2 id="analysis-heading">Analysis progress</h2>
+  <p id="analysis-log" role="status">
+    {{ analysis_progress.analysed_rows }} analysed of
+    {{ analysis_progress.total_rows - analysis_progress.blank_rows }} valid rows;
+    {{ analysis_progress.pending_unique }} unique comments pending.
+  </p>
+  <progress
+    id="analysis-progress"
+    value="{{ analysis_progress.analysed_rows }}"
+    max="{{ analysis_progress.total_rows - analysis_progress.blank_rows }}"
+  ></progress>
+  <button id="analyse-button" type="button">Analyse all</button>
+  <button id="resume-button" type="button" hidden>Resume</button>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/upload.js') }}" defer></script>
 {% endblock %}
