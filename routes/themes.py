@@ -32,7 +32,7 @@ def index():
     result = get_db().execute(
         f"""
         SELECT COUNT(*) AS total
-        {FROM_ANALYSED}
+        FROM {FROM_ANALYSED}
         WHERE {where_conditions}
         """,
         [config.ANALYSIS_VERSION, *where_params],
@@ -42,7 +42,7 @@ def index():
     theme_total = sum(item["total"] for item in counts)
     return render_template(
         "themes.html",
-        themes=counts,
+        theme_rows=counts,
         filters=filters,
         analysed_total=analysed_total,
         theme_total=theme_total,

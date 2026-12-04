@@ -22,7 +22,7 @@ def theme_counts(f=None):
     rows = get_db().execute(
         f"""
         SELECT a.theme AS theme, a.sentiment AS sentiment, COUNT(*) AS total
-        {FROM_ANALYSED}
+        FROM {FROM_ANALYSED}
         WHERE {where_conditions}
         GROUP BY a.theme, a.sentiment
         """,
@@ -72,7 +72,7 @@ def theme_comments(theme, f=None):
             f.rating AS rating,
             f.comment AS comment,
             a.sentiment AS sentiment
-        {FROM_ANALYSED}
+        FROM {FROM_ANALYSED}
         WHERE {where_conditions} AND a.theme = ?
         ORDER BY f.date DESC, f.feedback_id
         """,
