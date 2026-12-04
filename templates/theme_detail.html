@@ -1,2 +1,76 @@
 {% extends "base.html" %}
-{% block content %}Theme Details{% endblock %}
+{% block content %}
+<style>
+  .theme-detail-page { max-width: 1180px; margin: 0 auto; padding: 2rem 1rem; color: #172033; }
+  .theme-detail-page h1 { margin-bottom: .5rem; }
+  .theme-detail-intro { color: #596579; margin: 0 0 1.25rem; }
+  .theme-detail-card { background: #fff; border: 1px solid #e3e8ef; border-radius: 14px; padding: 1.25rem; box-shadow: 0 5px 20px #1720330b; }
+  .theme-detail-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1rem 0 1.25rem; }
+  .theme-detail-actions a { color: #145ac7; font-weight: 600; }
+  .theme-comments { width: 100%; border-collapse: collapse; }
+  .theme-comments th, .theme-comments td { padding: .8rem .65rem; border-bottom: 1px solid #e8ecf2; text-align: left; vertical-align: top; }
+  .theme-comments th { color: #596579; font-size: .85rem; }
+  .theme-comments-wrap { overflow-x: auto; }
+  .theme-comment-text { min-width: 240px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .sentiment-badge, .mismatch-badge { display: inline-block; border-radius: 999px; padding: .22rem .6rem; font-size: .82rem; font-weight: 600; white-space: nowrap; }
+  .sentiment-positive { background: #e7f6ed; color: #157347; }
+  .sentiment-negative { background: #fdecec; color: #b42318; }
+  .sentiment-mixed { background: #fff4d6; color: #8a5a00; }
+  .mismatch-badge { background: #fff0e5; color: #a33b00; margin-top: .35rem; }
+  .theme-detail-muted { color: #596579; }
+  @media (max-width: 600px) {
+    .theme-detail-page { padding: 1.25rem .75rem; }
+    .theme-detail-card { padding: 1rem; }
+  }
+</style>
+
+<main class="theme-detail-page">
+  <p><a href="{{ url_for('themes.index') }}">← Back to Themes</a></p>
+  <h1>{{ theme_label }}</h1>
+  <p class="theme-detail-intro">{{ comments|length }} analysed comment{% if comments|length != 1 %}s{% endif %} in this theme.</p>
+  <nav class="theme-detail-actions" aria-label="Theme navigation">
+    <a href="{{ url_for('themes.index') }}">All themes</a>
+    <a href="/comments?theme={{ theme }}">View this theme in Comments</a>
+  </nav>
+
+  <section class="theme-detail-card" aria-label="Comments for {{ theme_label }}">
+    {% if comments %}
+    <div class="theme-comments-wrap">
+      <table class="theme-comments">
+        <thead>
+          <tr>
+            <th scope="col">Feedback ID</th>
+            <th scope="col">Date</th>
+            <th scope="col">City</th>
+            <th scope="col">Channel</th>
+            <th scope="col">Rating</th>
+            <th scope="col">Customer comment</th>
+            <th scope="col">Sentiment</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for comment in comments %}
+          <tr>
+            <td><code>{{ comment.feedback_id }}</code></td>
+            <td>{{ comment.date }}</td>
+            <td>{{ comment.city }}</td>
+            <td>{{ comment.channel }}</td>
+            <td>{{ comment.rating }}</td>
+            <td class="theme-comment-text">{{ comment.comment }}</td>
+            <td>
+              <span class="sentiment-badge sentiment-{{ comment.sentiment }}">{{ comment.sentiment|capitalize }}</span>
+              {% if comment.rating >= mismatch_min_rating and comment.sentiment == "negative" %}
+              <br><span class="mismatch-badge" role="note">Rating vs sentiment mismatch</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="theme-detail-muted">No analysed comments match this theme and the selected filters.</p>
+    {% endif %}
+  </section>
+</main>
+{% endblock %}
