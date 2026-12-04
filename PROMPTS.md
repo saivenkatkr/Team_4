@@ -68,3 +68,38 @@ and commit ID.
 The first AI-generated handoff proposed `neutral` as a sentiment label and a separate mismatch screen. I checked that proposal against the approved P4 plan and corrected the shared constants, SQLite constraint, and route map. The app uses `positive`, `negative`, and `mixed`, and Comment Explorer owns the mismatch display.
 
 I verified the correction by inserting `mixed` into a test database and checking that SQLite rejected `neutral` with a constraint error. I also verified that all five approved page routes load. The Explorer owner will verify the mismatch display once their screen is integrated.
+
+## Sai Venkat — Member 5, Executive Summary and shared LLM client
+
+### Prompt 1 — Understand the problem and split the work
+```text
+Explain the P4 problem statement clearly and what we have to build. Don't build until I say.
+Then check whether the team handoff divides the work fairly between 5 members and meets every
+requirement. Divide the work again so each member owns one official screen, and give each member
+their files, prompts, and the imports/exports between files.
+```
+**Evidence.** The AI compared the handoff with the official brief and found gaps: the `neutral` label instead of `mixed`, no Themes screen, upload only through the CLI, and no copy/download on the summary. This became our team plan. Member 5 owns `services/llm.py`, `services/summary.py`, `routes/summary.py`, `templates/summary.html`, and `static/js/summary.js`.
+
+### Prompt 2 — Shared LLM client (`services/llm.py`)
+```text
+Write generate_json(system, payload, purpose) -> (data, provider, model) using requests.
+Gemini first, Groq as one fallback. 30s timeout. Retry once only when the reply is not valid
+JSON. Turn every failure into LLMError(user_message, kind) for no_key / timeout / rate_limit /
+bad_output / provider. Log each call to llm_calls. Never log or return API keys.
+```
+**Evidence.** Tests: with no key → friendly "No AI API key configured" (503); text or a list instead of a JSON object → `bad_output`; a fake key sent to the real Gemini endpoint → "Gemini rejected the API key"; both keys fake → fell back to Groq, then gave a clean error. Live Groq call: the Hinglish "bhai 1 ghanta lag gaya delivery mein, khana thanda tha" → negative; "Food was great but delivery was 30 minutes late" → mixed.
+
+### Prompt 3 — Executive Summary with numbers that match the dashboard
+```text
+Build the Executive Summary. Code calculates every number with SQL over the same rows as the
+dashboard (FROM_ANALYSED + active version): totals, sentiment %, mismatches, top 3 themes by
+negative+mixed with top cities and sample comments with feedback IDs. The LLM only writes words.
+Validate its JSON; reject any number that is not in the facts; retry once, then show an error.
+Cache by sha256(facts + prompt version) so unchanged data makes 0 AI calls. Add Copy and Download (.md).
+```
+**Evidence.** End-to-end test on the real CSV (200 rows, 5 blank, 195 analysed, 5 mismatches): generate → 1 AI call; generate again → 0 new AI calls ("saved summary was reused"); every top-issue count equals an independent SQL count; sentiment counts sum to 195; download returns `quickbite_summary.md`; with a broken key the page shows "Groq rejected the API key" and keeps the last good report.
+
+### AI review and correction
+1. **Invented numbers.** An LLM can write a figure that sounds right but isn't in our data, which breaks the rule "every number matches the dashboard". I added `validate_report()`. It collects every number in the AI text and rejects any that is not in the facts. Test: a headline "Complaints rose 37.5% this quarter" was rejected with "it used numbers that are not in the facts: 37.5". The page also prints all figures from the facts, not from the AI text.
+2. **Fragile template code.** The AI's first `summary.html` built the Upload link with a check on `url_for.__globals__`, which is fragile and hard to explain. I replaced it with a plain `/upload` link and re-ran the page test.
+3. **Rejected suggestion.** I would reject any suggestion to call the AI on every page load or to drop the summary cache. That means extra rate-limit risk, different wording on every refresh, and numbers that are no longer tied to a saved snapshot.

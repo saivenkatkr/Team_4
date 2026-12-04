@@ -1,6 +1,102 @@
 {% extends "base.html" %}
 {% block title %}Executive Summary · QuickBite{% endblock %}
+{% block head %}
+<style>
+  .summary-actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-bottom: 1.2rem; }
+  .summary-actions form { margin: 0; }
+  .btn { display: inline-block; padding: .55rem 1rem; border: 1px solid #155a43; border-radius: .45rem;
+         background: #155a43; color: #fff; font: inherit; cursor: pointer; text-decoration: none; }
+  .btn.secondary { background: #fff; color: #155a43; }
+  .btn:disabled { opacity: .6; cursor: wait; }
+  .report { background: #fff; border: 1px solid #d4dfd8; border-radius: .65rem; padding: 1.4rem; }
+  .report h2 { margin: 1.4rem 0 .5rem; font-size: 1.2rem; }
+  .headline { font-size: 1.25rem; font-weight: 700; margin: .4rem 0 .8rem; }
+  .meta { color: #4b6259; font-size: .9rem; }
+  .issue { border-top: 1px solid #d4dfd8; padding-top: 1rem; margin-top: 1rem; }
+  .issue h3 { margin: 0 0 .3rem; font-size: 1.05rem; }
+  .issue blockquote { margin: .3rem 0; padding: .3rem .8rem; border-left: 3px solid #9fc2b4; color: #33473f; }
+  .action { background: #eef6f1; border-radius: .45rem; padding: .5rem .8rem; margin-top: .5rem; }
+  .warning { background: #fff0d4; border: 1px solid #e8c77d; border-radius: .65rem; padding: .8rem 1rem; }
+  .flash.error { border-color: #d9a3a3; background: #fdeeee; }
+  .copy-status { font-size: .9rem; color: #155a43; }
+</style>
+{% endblock %}
+
 {% block content %}
 <h1>Executive Summary</h1>
-<p class="empty-state">Report generation and download are being connected.</p>
+
+{% if no_data %}
+  <p class="empty-state">{{ no_data }} <a href="/upload">Go to Upload &amp; Analyse</a>.</p>
+{% else %}
+  <div class="summary-actions">
+    <form method="post" action="{{ url_for('summary.generate') }}" class="js-generate">
+      <button class="btn" type="submit">{{ 'Generate summary' if not result or is_stale else 'Generate (uses saved if data unchanged)' }}</button>
+    </form>
+    {% if result %}
+    <form method="post" action="{{ url_for('summary.generate') }}" class="js-generate">
+      <input type="hidden" name="force" value="1">
+      <button class="btn secondary" type="submit">Regenerate with AI</button>
+    </form>
+    <button class="btn secondary" type="button" id="copy-summary">Copy to clipboard</button>
+    <a class="btn secondary" href="{{ url_for('summary.download') }}">Download (.md)</a>
+    <span class="copy-status" id="copy-status" role="status"></span>
+    {% endif %}
+  </div>
+  {% if facts and facts.totals.pending %}
+  <p class="warning">{{ facts.totals.pending }} comments are still waiting for analysis. The summary covers the {{ facts.totals.analysed }} analysed comments only.</p>
+  {% endif %}
+{% endif %}
+
+{% if result %}
+  {% set f = result.facts %}
+  {% set r = result.report %}
+  {% if is_stale %}
+  <p class="warning">The data has changed since this summary was made. Press <strong>Generate summary</strong> to update it.</p>
+  {% endif %}
+
+  <article class="report">
+    <p class="meta">Period {{ f.period.start }} to {{ f.period.end }} · based on {{ f.totals.analysed }} analysed comments
+      ({{ f.totals.feedback_rows }} feedback rows, {{ f.totals.blank_comments }} blank)</p>
+    <p class="headline">{{ r.headline }}</p>
+    <p>{{ r.overview }}</p>
+
+    <h2>Key numbers</h2>
+    <dl class="cards">
+      <div class="card"><dt>Positive</dt><dd>{{ f.sentiment.positive.count }}</dd><span class="meta">{{ f.sentiment.positive.pct }}%</span></div>
+      <div class="card"><dt>Negative</dt><dd>{{ f.sentiment.negative.count }}</dd><span class="meta">{{ f.sentiment.negative.pct }}%</span></div>
+      <div class="card"><dt>Mixed</dt><dd>{{ f.sentiment.mixed.count }}</dd><span class="meta">{{ f.sentiment.mixed.pct }}%</span></div>
+      <div class="card"><dt>Rating mismatches</dt><dd>{{ f.totals.rating_mismatches }}</dd><span class="meta">5★ but negative</span></div>
+    </dl>
+
+    <h2>Top 3 issues</h2>
+    {% set words = {} %}
+    {% for item in r.issues %}{% set _ = words.update({item.theme: item}) %}{% endfor %}
+    {% for issue in f.top_issues %}
+    <section class="issue">
+      <h3>{{ issue.rank }}. <a href="/themes/{{ issue.theme }}">{{ issue.label }}</a> · {{ issue.count }} comments</h3>
+      <p class="meta">{{ issue.pct_of_analysed }}% of analysed · {{ issue.negative }} negative, {{ issue.mixed }} mixed
+        · most affected: {% for c in issue.top_cities %}{{ c.city }} ({{ c.count }}){% if not loop.last %}, {% endif %}{% endfor %}</p>
+      <p>{{ words[issue.theme].insight if issue.theme in words }}</p>
+      {% for s in issue.samples %}
+      <blockquote>“{{ s.comment }}” <span class="meta">— <a href="/comments?q={{ s.feedback_id }}">{{ s.feedback_id }}</a>, seen {{ s.times }}×</span></blockquote>
+      {% endfor %}
+      <p class="action"><strong>Action:</strong> {{ words[issue.theme].action if issue.theme in words }}</p>
+    </section>
+    {% endfor %}
+
+    <h2>Recommended actions</h2>
+    <ol>
+      {% for a in r.recommended_actions %}<li>{{ a }}</li>{% endfor %}
+    </ol>
+    <p class="meta">Generated {{ result.generated_at }} by {{ result.provider }} / {{ result.model }}.
+      Numbers are calculated by the app; the wording is written by AI.</p>
+  </article>
+  <textarea id="summary-markdown" hidden>{{ markdown }}</textarea>
+{% elif not no_data %}
+  <p class="empty-state">No summary yet. Press <strong>Generate summary</strong> to create one from the analysed comments.</p>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/summary.js') }}"></script>
 {% endblock %}

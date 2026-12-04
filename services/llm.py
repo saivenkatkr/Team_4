@@ -37,6 +37,7 @@ STATUS_FOR_KIND = {
     "rate_limit": 429,
     "bad_output": 502,
     "provider": 502,
+    "no_data": 409,   # nothing analysed yet, so there is nothing to summarise
 }
 
 
